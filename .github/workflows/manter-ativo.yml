@@ -1,0 +1,17 @@
+name: Manter Supabase ativo
+
+on:
+  schedule:
+    - cron: '23 12 * * *'   # todo dia, por volta de 9h23 de Brasília
+  workflow_dispatch:         # botão "Run workflow" para testar na hora
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Registrar atividade no banco
+        run: |
+          curl -fsS -X POST "https://rrpwpcchnayldfasqejy.supabase.co/rest/v1/rpc/manter_ativo" \
+            -H "apikey: sb_publishable_5bPj_rqd344rGj5hBOx_WQ_nreBJDfq" \
+            -H "Content-Type: application/json" \
+            -d '{}'
