@@ -307,6 +307,8 @@ var PD_IC={
 };
 function pdLista(){
   var l=pdItens().filter(function(t){return casa(t.nome+' '+t.texto,PD.q);});
+  if(PD.q.trim()){var noNome=function(t){return casa(t.nome,PD.q)?0:1;};
+    l=l.slice().sort(function(a,b){return noNome(a)-noNome(b)||a.texto.length-b.texto.length;});}
   $('pd-list').innerHTML=l.length?l.map(function(t){
     var ad=PD.add.indexOf(t.id)>=0,pv=t.texto.replace(/\{\{RODAPE\}\}/g,'').replace(/\n/g,' ');if(pv.length>150)pv=pv.slice(0,150)+'…';
     var k=ad?'ok':(t.tipo==='msg'?'msg':(t.revisar?'rev':'doc'));
