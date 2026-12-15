@@ -178,7 +178,14 @@ function casa(alvo,q){q=semAc(q).trim();if(!q)return true;var a=semAc(alvo);retu
 function R2(v){return (v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:2,maximumFractionDigits:2});}
 function num(v){var n=parseFloat(String(v).replace(',','.'));return isFinite(n)&&n>0?n:0;}
 function limparCopia(t){return t.replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/[–—]/g,'-');}
-function marcar(t){return esc(t).replace(/\[([^\]\n]+)\]/g,'<mark>[$1]</mark>');}
+var CAMPOS=['Nº MATRÍCULA','NOME DO PROGRAMA','RAZÃO SOCIAL','TIPO DE CONTA','NATUREZA DO ATO','DESCRIÇÃO DA AVERBAÇÃO','Nº INSCRIÇÃO','Nº DO ATO','ASSUNTO DO ATO','Nº OPERAÇÃO','NOME DA TARIFA','O QUE NÃO FOI ENVIADO','CIDADE/UF DO IMÓVEL','CIDADE/UF','INSTITUIÇÃO CREDORA','DOCUMENTO','A SENHORA','DA SRA.','NOME','DATA','MÊS','ANO','UF','R.X','AV.X','R-X','Nº','MODALIDADE','E-MAIL','TELEFONE','ENDEREÇO','REGIME','BANCO','AGÊNCIA','CONTA','DÍGITO','COMARCA','UNIDADE','GRUPO','COTA','PERCENTUAL','FRAÇÃO','AQUISIÇÃO','PERNAMBUCO','BAHIA','PARANÁ','X'];
+var RXCAMPO=null;
+function marcar(t){
+  var h=esc(t).replace(/\[([^\]\n]+)\]/g,'<mark>[$1]</mark>');
+  if(!RXCAMPO){var ks=CAMPOS.slice().sort(function(a,b){return b.length-a.length;}).map(function(k){return esc(k).replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&');});
+    RXCAMPO=new RegExp('(^|[^A-Za-zÀ-ÿ0-9])('+ks.join('|')+')(?![A-Za-zÀ-ÿ0-9])','g');}
+  return h.split(/(<mark>[\s\S]*?<\/mark>)/).map(function(p,i){return i%2?p:p.replace(RXCAMPO,'$1<mark>$2</mark>');}).join('');
+}
 function copiar(txt,btn,rot){
   var ok=function(){if(btn){var o=btn.textContent;btn.textContent=rot||'Copiado ✓';setTimeout(function(){btn.textContent=o;},1600);}};
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(ok,function(){fallbackCopy(txt);ok();});
@@ -722,7 +729,7 @@ function promptTexto(t,dest){
       '- Mantenha o sentido e todas as informações. Não invente prazos, valores, documentos ou regras.\n';
   }
   if(prez)r+='- O rascunho começa com "Prezados": é uma mensagem para colegas de trabalho de outra área do banco. Mantenha formal, mas suavize o tom: cordial, colaborativo, sem soar como cobrança ou ordem.\n';
-  r+='- Mantenha exatamente como estão os campos entre colchetes, como [NOME] e [CPF].\n'+
+  r+='- Mantenha exatamente como estão as palavras em MAIÚSCULAS que marcam o que trocar, como NOME e DATA.\n'+
     '- Português do Brasil, correto e natural.\n'+
     '- Não use markdown (sem **, sem #)'+(d==='whatsapp'?'; o único destaque permitido é o asterisco simples do WhatsApp.':'.')+' Vou colar em outro sistema.\n\n'+
     'Formato da resposta:\n1) Só a mensagem, pronta para copiar.\n2) Depois, numa linha sozinha: ---MUDANÇAS---\n3) Abaixo, em até 4 linhas curtas, '+(sit?'o que você considerou ao montar a resposta.':'o que você mudou e por quê.')+'\n\n'+
@@ -823,7 +830,7 @@ async function iaEnviar(){
   IA.texto=$('ia-txt').value;IA.erro='';
   if(!IA.texto.trim()){IA.erro='Cole o texto antes de enviar.';vIA();return;}
   var b=iaBloqueio(IA.texto);
-  if(b){IA.erro='O texto parece ter '+b+'. Troque por um campo como [NOME] ou [CPF] antes de enviar.';vIA();return;}
+  if(b){IA.erro='O texto parece ter '+b+'. Troque por um campo como NOME ou CPF antes de enviar.';vIA();return;}
   IA.carregando=true;vIA();
   try{
     if(PONTE.txt)db('ponte?id=eq.'+PONTE.txt.id,{method:'DELETE'}).catch(function(){});
@@ -1125,7 +1132,7 @@ function vIA(){
     h+='<div class="row" style="margin-top:16px;align-items:stretch">'+
      '<section class="card" style="flex:1 1 400px;min-width:0;display:flex;flex-direction:column;gap:12px"><b style="font-size:18px">'+(IA.forma==='sit'?'A situação':'Seu rascunho')+'</b>'+
      '<div class="seg" style="align-self:flex-start"><button class="'+(IA.forma!=='sit'?'on':'')+'" onclick="iaForma(\'txt\')">Melhorar meu texto</button><button class="'+(IA.forma==='sit'?'on':'')+'" onclick="iaForma(\'sit\')">Montar a resposta</button></div>'+
-     '<span style="font-size:13px;color:var(--muted)">'+(IA.forma==='sit'?'Explique o que a pessoa mandou e o que você quer responder. Sai só a mensagem pronta.':'Cole o texto do jeito que está. Se começar com "Prezados", ele entende que é pra colegas do banco.')+' Use [NOME] no lugar de dados do cliente.</span>'+
+     '<span style="font-size:13px;color:var(--muted)">'+(IA.forma==='sit'?'Explique o que a pessoa mandou e o que você quer responder. Sai só a mensagem pronta.':'Cole o texto do jeito que está. Se começar com "Prezados", ele entende que é pra colegas do banco.')+' Use NOME no lugar de dados do cliente.</span>'+
      '<textarea class="inp" id="ia-txt" rows="12" placeholder="'+(IA.forma==='sit'?'Ex.: O cliente mandou a certidão de casamento sem a averbação do divórcio. Quero explicar que precisa da certidão atualizada.':'Cole aqui o rascunho do e-mail ou da pendência')+'">'+esc(IA.texto)+'</textarea>'+
      '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><b style="font-size:13px;color:var(--ink2)">Para:</b>'+
        [['email','E-mail'],['whatsapp','WhatsApp'],['pendencia','Pendência formal']].map(function(x){return '<button class="chip'+(IA.destino===x[0]?' on':'')+'" onclick="iaDest(\''+x[0]+'\')">'+x[1]+'</button>';}).join('')+'</div>'+
