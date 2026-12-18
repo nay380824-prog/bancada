@@ -264,7 +264,7 @@ function cab(t,sub,dir){return '<div class="head"><div><h1>'+t+'</h1><p>'+sub+'<
 function segHtml(lista,ativo,fn){return '<div class="seg">'+lista.map(function(b){return '<button class="'+(b[0]===ativo?'on':'')+'" onclick="'+fn+'(\''+b[0]+'\')">'+b[1]+'</button>';}).join('')+'</div>';}
 
 /* ====== PENDÊNCIAS ====== */
-var PD={mod:'fin',canal:'tr',q:'',add:[]};
+var PD={mod:'fin',canal:'tr',q:'',add:[],abertura:'pad'};
 function pdCanalKey(){if(PD.mod==='fd')return PD.canal==='wa'?'fin_wa':'fin_fd';return PD.mod+'_'+PD.canal;}
 function pdItens(){
   var c=PD.canal==='wa'?'wa':'tr',m=PD.mod==='fd'?'fin':PD.mod;
@@ -276,7 +276,8 @@ function pdTexto(){
   var msg=adds.filter(function(t){return t.tipo==='msg';});
   var junta=function(s){return String(s||'').replace(/\n\s*\n/g,'\n');};
   if(msg.length)return {h:'',b:String(msg[msg.length-1].texto).replace(/\{\{RODAPE\}\}/g,String(ch.f||'').trim()),f:''};
-  return {h:junta(ch.h),b:adds.map(function(t){return t.texto;}).join('\n'),f:junta(ch.f)};
+  var sc=PD.canal==='tr'&&PD.abertura==='sc'&&D.canais.tr_semcontato;
+  return {h:junta(sc?D.canais.tr_semcontato.h:ch.h),b:adds.map(function(t){return t.texto;}).join('\n'),f:junta(ch.f)};
 }
 function quadros(lista){return '<div class="stats" style="margin-top:16px">'+lista.map(function(q){return '<div class="stat"><small>'+q[0]+'</small><div>'+q[1]+(q[2]?'<span class="pill '+(q[3]||'p-msg')+'">'+q[2]+'</span>':'')+'</div></div>';}).join('')+'</div>';}
 function svgI(p,w){return '<svg aria-hidden="true" width="'+(w||18)+'" height="'+(w||18)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';}
@@ -299,11 +300,13 @@ function vPend(){
      '<div class="pd-list" id="pd-list"></div></section>'+
    '<section class="card" style="flex:1 1 400px;min-width:0;display:flex;flex-direction:column;gap:12px">'+
      '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><b style="font-size:17px">Texto montado</b><div style="display:flex;gap:8px"><button class="btn2" onclick="pdLimpar()">Limpar</button><button class="btn" style="background:var(--ink)" id="pd-copy" onclick="pdCopiar(this)">Copiar texto</button></div></div>'+
+     (PD.canal==='tr'&&D.canais.tr_semcontato?'<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:13px;color:var(--ink2)">Abertura:</b>'+segHtml([['pad','Padrão'],['sc','Sem contato no WhatsApp']],PD.abertura,'pdAbertura')+'</div>':'')+
      '<div class="pd-out" id="pd-out"></div>'+
      '</section></div>';
   pdLista();pdSaida();
 }
 function pdLimpar(){PD.add=[];pdLista();pdSaida();var st=$('pd-stats');if(st)st.outerHTML=pdStats();}
+function pdAbertura(a){PD.abertura=a;vPend();}
 function pdMod(m){PD.mod=m;PD.add=[];vPend();}
 function pdCanal(c){PD.canal=c;PD.add=[];vPend();var i=$('pd-q');if(i&&PD.q){i.focus();}}
 var PD_IC={
